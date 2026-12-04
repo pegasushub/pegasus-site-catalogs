@@ -1,3 +1,6 @@
+x-pegasus:
+  displayName: OSPool (ap40)
+  description: OSPool access point ap40, with data staged via Pelican
 sites:
 - name: compute
   directories: []

@@ -5,6 +5,8 @@ x-pegasus:
   apiLang: python
   createdBy: baldikacti_umass_edu
   createdOn: 03-12-26T12:45:42Z
+  displayName: Unity HPC
+  description: Direct submission to the SLURM cluster on Unity HPC
 pegasus: 5.0.4
 sites:
 - name: compute

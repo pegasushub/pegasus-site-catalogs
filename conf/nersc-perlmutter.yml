@@ -2,6 +2,8 @@ x-pegasus:
   apiLang: python
   createdBy: vahi
   createdOn: 05-12-26T22:30:02Z
+  displayName: NERSC Perlmutter
+  description: Submission to Perlmutter via the NERSC Superfacility API
 pegasus: 5.0.4
 sites:
 - name: compute
