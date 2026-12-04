@@ -5,6 +5,8 @@ x-pegasus:
   apiLang: python
   createdBy: vahi@isi.edu
   createdOn: 09-25-26T00:00:00Z
+  displayName: Purdue Anvil Cluster
+  description: Direct submission to the SLURM cluster, from the Anvil Cloud
 pegasus: 5.0.4
 sites:
 - name: compute

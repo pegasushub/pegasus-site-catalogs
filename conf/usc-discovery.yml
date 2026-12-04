@@ -5,6 +5,8 @@ x-pegasus:
   apiLang: python
   createdBy: vahi
   createdOn: 02-07-26T00:00:00Z
+  displayName: USC Discovery Cluster
+  description: Direct submission to the SLURM cluster on USC CARC Discovery
 pegasus: 5.0.4
 sites:
 - name: compute

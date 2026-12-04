@@ -2,6 +2,8 @@ x-pegasus:
   apiLang: python
   createdBy: vahi
   createdOn: 03-09-26T19:16:15Z
+  displayName: ACCESS Pegasus with SDSC Expanse
+  description: Jobs run on SDSC Expanse from ACCESS Pegasus, in nonsharedfs mode
 pegasus: 5.0.4
 sites:
 - name: compute
