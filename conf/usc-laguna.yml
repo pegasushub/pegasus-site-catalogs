@@ -6,6 +6,8 @@ x-pegasus:
   apiLang: python
   createdBy: osinski@usc.edu
   createdOn: 08-24-26T00:00:00Z
+  displayName: USC Laguna Cluster
+  description: Direct submission to the SLURM cluster of the SoCal Research Computing Consortium
 pegasus: 5.0.4
 sites:
 - name: compute
