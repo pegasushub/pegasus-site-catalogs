@@ -15,6 +15,7 @@ class SitesAvailable(Enum):
     SGE = 5
     SUMMIT_GLITE = 6
     SUMMIT_KUBERNETES = 7
+    PBS = 8
 
 
 SitesAvailableDescription = {
@@ -24,28 +25,32 @@ SitesAvailableDescription = {
     SitesAvailable.LSF: "Local LSF Cluster",
     SitesAvailable.SGE: "Local SGE Cluster",
     SitesAvailable.SUMMIT_GLITE: "OLCF Summit from OLCF Headnode",
-    SitesAvailable.SUMMIT_KUBERNETES: "OLCF Summit from OLCF Hosted Kubernetes Pod"
+    SitesAvailable.SUMMIT_KUBERNETES: "OLCF Summit from OLCF Hosted Kubernetes Pod",
+    SitesAvailable.PBS: "Local PBS Cluster"
 }
 
 SitesRequireQueue = [
     SitesAvailable.SLURM,
     SitesAvailable.REMOTE_SLURM,
     SitesAvailable.LSF,
-    SitesAvailable.SGE
+    SitesAvailable.SGE,
+    SitesAvailable.PBS
 ]
 
 SitesRequirePegasusHome = [
     SitesAvailable.SLURM,
     SitesAvailable.REMOTE_SLURM,
     SitesAvailable.LSF,
-    SitesAvailable.SGE
+    SitesAvailable.SGE,
+    SitesAvailable.PBS
 ]
 
 SitesMayRequireProject = [
     SitesAvailable.SLURM,
     SitesAvailable.REMOTE_SLURM,
     SitesAvailable.LSF,
-    SitesAvailable.SGE
+    SitesAvailable.SGE,
+    SitesAvailable.PBS
 ]
 
 SitesRequireProject = [
@@ -86,29 +91,27 @@ class MySite():
 
         self.sc.add_sites(local)
 
+        # GH-2280 the execution site is always named compute, to be consistent
+        # with the naming convention for the centrally hosted site catalogs
+        self.exec_site_name = "compute"
         self.exec_site_arch = None
         if target_site is SitesAvailable.CONDORPOOL:
-            self.exec_site_name = "condorpool"
             self.condorpool()
         elif target_site is SitesAvailable.SLURM:
-            self.exec_site_name = "slurm"
             self.slurm(project_name, queue_name, pegasus_home)
         elif target_site is SitesAvailable.REMOTE_SLURM:
-            self.exec_site_name = "remote_slurm"
             self.remote_slurm(project_name, queue_name, pegasus_home, login_host, transfer_endpoint,
                               remote_shared_scratch_parent_dir)
         elif target_site is SitesAvailable.LSF:
-            self.exec_site_name = "lsf"
             self.lsf(project_name, queue_name, pegasus_home)
         elif target_site is SitesAvailable.SGE:
-            self.exec_site_name = "sge"
             self.sge(project_name, queue_name, pegasus_home)
+        elif target_site is SitesAvailable.PBS:
+            self.pbs(project_name, queue_name, pegasus_home)
         elif target_site is SitesAvailable.SUMMIT_GLITE:
-            self.exec_site_name = "summit"
             self.exec_site_arch = Arch.PPC64LE
             self.summit_glite(project_name, "batch")
         elif target_site is SitesAvailable.SUMMIT_KUBERNETES:
-            self.exec_site_name = "summit"
             self.exec_site_arch = Arch.PPC64LE
             self.summit_kubernetes(project_name, "batch")
 
@@ -274,6 +277,35 @@ class MySite():
             sge.add_env(key="PEGASUS_HOME", value=pegasus_home)
 
         self.sc.add_sites(sge)
+
+    def pbs(self, project_name, queue_name, pegasus_home):
+        pbs = Site(self.exec_site_name) \
+            .add_directories(
+            Directory(Directory.SHARED_SCRATCH,
+                      os.path.join(self.shared_scratch_parent_dir, self.exec_site_name, "scratch"))
+            .add_file_servers(
+                FileServer("file://" + os.path.join(self.shared_scratch_parent_dir, self.exec_site_name, "scratch"),
+                           Operation.ALL))
+        ) \
+            .add_condor_profile(grid_resource="batch pbs") \
+            .add_pegasus_profile(
+            style="glite",
+            queue=queue_name,
+            data_configuration="sharedfs",
+            auxillary_local="true",
+            nodes=1,
+            ppn=1,
+            runtime=1800,
+            clusters_num=2
+        )
+
+        if project_name:
+            pbs.add_pegasus_profile(project=project_name)
+
+        if pegasus_home:
+            pbs.add_env(key="PEGASUS_HOME", value=pegasus_home)
+
+        self.sc.add_sites(pbs)
 
     def summit_glite(self, project_name, queue_name):
         summit = Site(self.exec_site_name) \
