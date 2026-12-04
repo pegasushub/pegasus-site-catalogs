@@ -86,29 +86,25 @@ class MySite():
 
         self.sc.add_sites(local)
 
+        # GH-2280 the execution site is always named compute, to be consistent
+        # with the naming convention for the centrally hosted site catalogs
+        self.exec_site_name = "compute"
         self.exec_site_arch = None
         if target_site is SitesAvailable.CONDORPOOL:
-            self.exec_site_name = "condorpool"
             self.condorpool()
         elif target_site is SitesAvailable.SLURM:
-            self.exec_site_name = "slurm"
             self.slurm(project_name, queue_name, pegasus_home)
         elif target_site is SitesAvailable.REMOTE_SLURM:
-            self.exec_site_name = "remote_slurm"
             self.remote_slurm(project_name, queue_name, pegasus_home, login_host, transfer_endpoint,
                               remote_shared_scratch_parent_dir)
         elif target_site is SitesAvailable.LSF:
-            self.exec_site_name = "lsf"
             self.lsf(project_name, queue_name, pegasus_home)
         elif target_site is SitesAvailable.SGE:
-            self.exec_site_name = "sge"
             self.sge(project_name, queue_name, pegasus_home)
         elif target_site is SitesAvailable.SUMMIT_GLITE:
-            self.exec_site_name = "summit"
             self.exec_site_arch = Arch.PPC64LE
             self.summit_glite(project_name, "batch")
         elif target_site is SitesAvailable.SUMMIT_KUBERNETES:
-            self.exec_site_name = "summit"
             self.exec_site_arch = Arch.PPC64LE
             self.summit_kubernetes(project_name, "batch")
 
