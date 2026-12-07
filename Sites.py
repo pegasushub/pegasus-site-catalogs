@@ -29,6 +29,15 @@ SitesAvailableDescription = {
     SitesAvailable.PBS: "Local PBS Cluster"
 }
 
+# local HPC clusters that are setup using HTCondor glite (BLAHP), mapped to
+# the scheduler the cluster runs
+LocalHPCClusterSchedulers = {
+    SitesAvailable.SLURM: "slurm",
+    SitesAvailable.LSF: "lsf",
+    SitesAvailable.SGE: "sge",
+    SitesAvailable.PBS: "pbs"
+}
+
 SitesRequireQueue = [
     SitesAvailable.SLURM,
     SitesAvailable.REMOTE_SLURM,
@@ -97,17 +106,12 @@ class MySite():
         self.exec_site_arch = None
         if target_site is SitesAvailable.CONDORPOOL:
             self.condorpool()
-        elif target_site is SitesAvailable.SLURM:
-            self.slurm(project_name, queue_name, pegasus_home)
+        elif target_site in LocalHPCClusterSchedulers:
+            self.local_hpc_cluster(LocalHPCClusterSchedulers[target_site], project_name, queue_name,
+                                   pegasus_home)
         elif target_site is SitesAvailable.REMOTE_SLURM:
             self.remote_slurm(project_name, queue_name, pegasus_home, login_host, transfer_endpoint,
                               remote_shared_scratch_parent_dir)
-        elif target_site is SitesAvailable.LSF:
-            self.lsf(project_name, queue_name, pegasus_home)
-        elif target_site is SitesAvailable.SGE:
-            self.sge(project_name, queue_name, pegasus_home)
-        elif target_site is SitesAvailable.PBS:
-            self.pbs(project_name, queue_name, pegasus_home)
         elif target_site is SitesAvailable.SUMMIT_GLITE:
             self.exec_site_arch = Arch.PPC64LE
             self.summit_glite(project_name, "batch")
@@ -148,8 +152,14 @@ class MySite():
 
         self.sc.add_sites(osg)
 
-    def slurm(self, project_name, queue_name, pegasus_home):
-        slurm = Site(self.exec_site_name) \
+    def local_hpc_cluster(self, scheduler, project_name, queue_name, pegasus_home):
+        """
+        Execution site for a local HPC cluster, where the jobs are submitted to the
+        cluster's scheduler via HTCondor glite (BLAHP).
+
+        :param scheduler: the scheduler the cluster runs: slurm, lsf, sge or pbs
+        """
+        cluster = Site(self.exec_site_name) \
             .add_directories(
             Directory(Directory.SHARED_SCRATCH,
                       os.path.join(self.shared_scratch_parent_dir, self.exec_site_name, "scratch"))
@@ -157,7 +167,7 @@ class MySite():
                 FileServer("file://" + os.path.join(self.shared_scratch_parent_dir, self.exec_site_name, "scratch"),
                            Operation.ALL))
         ) \
-            .add_condor_profile(grid_resource="batch slurm") \
+            .add_condor_profile(grid_resource="batch " + scheduler) \
             .add_pegasus_profile(
             style="glite",
             queue=queue_name,
@@ -170,12 +180,12 @@ class MySite():
         )
 
         if project_name:
-            slurm.add_pegasus_profile(project=project_name)
+            cluster.add_pegasus_profile(project=project_name)
 
         if pegasus_home:
-            slurm.add_env(key="PEGASUS_HOME", value=pegasus_home)
+            cluster.add_env(key="PEGASUS_HOME", value=pegasus_home)
 
-        self.sc.add_sites(slurm)
+        self.sc.add_sites(cluster)
 
     def remote_slurm(self, project_name, queue_name, pegasus_home, login_host="", transfer_endpoint="",
                      remote_shared_scratch_parent_dir=""):
@@ -219,93 +229,6 @@ class MySite():
             slurm.add_env(key="PEGASUS_HOME", value=pegasus_home)
 
         self.sc.add_sites(slurm)
-
-    def lsf(self, project_name, queue_name, pegasus_home):
-        lsf = Site(self.exec_site_name) \
-            .add_directories(
-            Directory(Directory.SHARED_SCRATCH,
-                      os.path.join(self.shared_scratch_parent_dir, self.exec_site_name, "scratch"))
-            .add_file_servers(
-                FileServer("file://" + os.path.join(self.shared_scratch_parent_dir, self.exec_site_name, "scratch"),
-                           Operation.ALL))
-        ) \
-            .add_condor_profile(grid_resource="batch lsf") \
-            .add_pegasus_profile(
-            style="glite",
-            queue=queue_name,
-            data_configuration="sharedfs",
-            auxillary_local="true",
-            nodes=1,
-            ppn=1,
-            runtime=1800,
-            clusters_num=2
-        )
-
-        if project_name:
-            lsf.add_pegasus_profile(project=project_name)
-
-        if pegasus_home:
-            lsf.add_env(key="PEGASUS_HOME", value=pegasus_home)
-
-        self.sc.add_sites(lsf)
-
-    def sge(self, project_name, queue_name, pegasus_home):
-        sge = Site(self.exec_site_name) \
-            .add_directories(
-            Directory(Directory.SHARED_SCRATCH,
-                      os.path.join(self.shared_scratch_parent_dir, self.exec_site_name, "scratch"))
-            .add_file_servers(
-                FileServer("file://" + os.path.join(self.shared_scratch_parent_dir, self.exec_site_name, "scratch"),
-                           Operation.ALL))
-        ) \
-            .add_condor_profile(grid_resource="batch sge") \
-            .add_pegasus_profile(
-            style="glite",
-            queue=queue_name,
-            data_configuration="sharedfs",
-            auxillary_local="true",
-            nodes=1,
-            ppn=1,
-            runtime=1800,
-            clusters_num=2
-        )
-
-        if project_name:
-            sge.add_pegasus_profile(project=project_name)
-
-        if pegasus_home:
-            sge.add_env(key="PEGASUS_HOME", value=pegasus_home)
-
-        self.sc.add_sites(sge)
-
-    def pbs(self, project_name, queue_name, pegasus_home):
-        pbs = Site(self.exec_site_name) \
-            .add_directories(
-            Directory(Directory.SHARED_SCRATCH,
-                      os.path.join(self.shared_scratch_parent_dir, self.exec_site_name, "scratch"))
-            .add_file_servers(
-                FileServer("file://" + os.path.join(self.shared_scratch_parent_dir, self.exec_site_name, "scratch"),
-                           Operation.ALL))
-        ) \
-            .add_condor_profile(grid_resource="batch pbs") \
-            .add_pegasus_profile(
-            style="glite",
-            queue=queue_name,
-            data_configuration="sharedfs",
-            auxillary_local="true",
-            nodes=1,
-            ppn=1,
-            runtime=1800,
-            clusters_num=2
-        )
-
-        if project_name:
-            pbs.add_pegasus_profile(project=project_name)
-
-        if pegasus_home:
-            pbs.add_env(key="PEGASUS_HOME", value=pegasus_home)
-
-        self.sc.add_sites(pbs)
 
     def summit_glite(self, project_name, queue_name):
         summit = Site(self.exec_site_name) \
